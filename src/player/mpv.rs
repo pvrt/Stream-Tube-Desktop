@@ -210,7 +210,6 @@ fn lib() -> Result<&'static (Library, Fns)> {
         unsafe {
             preload_vulkan_loader();
         }
-        #[cfg(any(windows, target_os = "linux"))]
         let exe_dir = std::env::current_exe()
             .ok()
             .and_then(|e| e.parent().map(|d| d.to_path_buf()));
@@ -225,6 +224,15 @@ fn lib() -> Result<&'static (Library, Fns)> {
         }
         #[cfg(windows)]
         candidates.push(PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/third_party/mpv/libmpv-2.dll")));
+        #[cfg(target_os = "macos")]
+        {
+            if let Some(d) = &exe_dir {
+                candidates.extend(LIBRARY_NAMES.iter().map(|name| d.join("../Frameworks").join(name)));
+            }
+            for dir in ["/opt/homebrew/lib", "/usr/local/lib", "/opt/local/lib"] {
+                candidates.extend(LIBRARY_NAMES.iter().map(|name| PathBuf::from(dir).join(name)));
+            }
+        }
         #[cfg(not(target_os = "linux"))]
         candidates.extend(LIBRARY_NAMES.iter().map(PathBuf::from));
         open_library(candidates)
